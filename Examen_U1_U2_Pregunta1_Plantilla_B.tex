@@ -224,22 +224,24 @@
 		\toprule
 		\textbf{Contenedor (servicio)} & \textbf{Servidor} & \textbf{Red(es)} & \textbf{Volumen} & \textbf{Por qué ahí} \\
 		\midrule
-		\guia{...} & \guia{S1/S2/S3} & \guia{...} & \guia{sí/no} & \guia{...} \\
-		\guia{...} & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		\guia{...} & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		\guia{...} & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
+		lecturas & S1 & red-s1 & no & Va solo en S1 para que el portal no lo frene. \\
+		bd-lecturas (PostgreSQL) & S1 & red-s1 & sí & Guarda las lecturas aunque se actualice el servicio. \\
+		rabbitmq & S2 & red-s2 y red interna & sí & Colas durables; la carga de pagos no cae en S1 ni S3. \\
+		facturacion & S2 & red-s2 & no & Recibe lecturas y pagos por la cola. \\
+		cobros-sms & S2 & red-s2 & no & Sus esperas de 25 s quedan lejos de lecturas y portal. \\
+		bd-s2 (PostgreSQL) & S2 & red-s2 & sí & Bases de facturación y cobros. \\
+		portal & S3 & red-s3 & no & Aguanta las miles de consultas del 1 al 5 solo en S3. \\
+		bd-portal (PostgreSQL) & S3 & red-s3 & sí & Copia de deudas para responder sin tocar S2. \\
 		\bottomrule
 	\end{tabularx}
 	\renewcommand{\arraystretch}{1}
-	\guia{Agregue las filas que necesite.}
+	Entre servidores solo viaja el tráfico hacia RabbitMQ por la red interna; las bases no publican su puerto.
 \end{respuesta}
 
 \begin{respuesta}[d.2 -- Justificación]
-	\textbf{Cómo evito que el portal afecte al envío de lecturas:} \guia{...}
-	\vspace{0.8cm}
+	\textbf{Cómo evito que el portal afecte al envío de lecturas:} El portal y su BD van solos en S3 y las lecturas en S1, así que las miles de consultas del 1 al 5 solo gastan recursos de S3. El portal no consulta la BD de lecturas: lee su propia copia de deudas, que se llena con eventos. Además le pongo límites de CPU y memoria en Compose.
 
-	\textbf{Cómo actualizo un servicio sin perder datos:} \guia{...}
-	\vspace{0.8cm}
+	\textbf{Cómo actualizo un servicio sin perder datos:} Los datos están en volúmenes, no dentro del contenedor, así que al recrearlo con la imagen nueva no se pierden. Actualizo un servicio a la vez; mientras reinicia, los mensajes esperan en las colas durables de RabbitMQ y las tabletas guardan sus lecturas. Antes saco un respaldo de la BD y no actualizo en la semana de lectura (20 al 27).
 \end{respuesta}
 
 % ---------------- Inciso e ----------------
