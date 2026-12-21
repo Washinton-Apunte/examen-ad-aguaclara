@@ -129,13 +129,12 @@
 		\toprule
 		\textbf{Criterio del caso} & \textbf{Monolito modular} & \textbf{SOA (servicios)} & \textbf{Microservicios síncronos} & \textbf{Microservicios con cola de mensajes} \\
 		\midrule
-		
-		No cambia: mismo servidor y BD, del 1 al 5 el protal sigue frenando las lecturas \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Pasarela de pagos que tarda hasta 25 s & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Pérdida de señal de 15 a 60 min & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Actualizar sin detener el sistema & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Equipo de 3 desarrolladores & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		Costo de operación con 3 servidores & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
+		Portal saturado que bloquea el envío de lecturas & No cambia: mismo servidor y BD, del 1 al 5 el portal sigue frenando las lecturas. & Resuelve en parte: el portal es otro servicio, pero comparte bus y BD con lecturas. & Resuelve en parte: lecturas va aparte, pero cada consulta de deuda llama por REST a facturación. & Resuelve: el portal va en otro servidor y lee su propia copia de deudas. \\
+		Pasarela de pagos que tarda hasta 25 s & No cambia: un hilo espera hasta 25 s en el mismo proceso que calcula planillas. & No cambia: el bus espera la respuesta y el portal queda bloqueado hasta 25 s. & Resuelve en parte: planillas ya no se detiene, pero el portal sigue esperando 25 s. & Resuelve: el cobro va a la cola y el portal responde al instante. \\
+		Pérdida de señal de 15 a 60 min & No cambia: sin señal la tableta no puede registrar. & No cambia: registrar sigue esperando la respuesta del servidor. & No cambia: sin señal no hay registro y cada llamada REST es otro punto de falla. & Resuelve: la tableta guarda las lecturas y las envía al volver la señal. \\
+        Actualizar sin detener el sistema & No cambia: se despliega entero y vuelve a parar una hora. & Resuelve en parte: se actualiza un servicio, pero el bus y la BD compartida obligan a coordinar. & Resuelve en parte: cada servicio se actualiza solo, pero las llamadas REST fallan mientras reinicia. & Resuelve: los mensajes esperan en colas durables y no se pierden lecturas. \\
+        Equipo de 3 desarrolladores & Resuelve: un solo proyecto y un despliegue, fácil para 3 personas. & Empeora: el bus y sus contratos son mucha carga para 3 personas. & Empeora: 5 servicios con API y despliegue propios, casi 2 por persona. & Empeora: suma el bróker y los reintentos, por eso lo dejo en 4 servicios. \\
+        Costo de operación con 3 servidores & Resuelve: cabe en un servidor, pero los otros dos quedan sin uso. & Empeora: el bus ocupa buena parte de un servidor. & Resuelve: los contenedores se reparten en los 3 servidores. & Resuelve: RabbitMQ es un contenedor más y todo cabe en 3 servidores. \\
 		\bottomrule
 	\end{tabularx}
 	\renewcommand{\arraystretch}{1}
