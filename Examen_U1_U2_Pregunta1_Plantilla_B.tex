@@ -199,10 +199,10 @@
 		\toprule
 		\textbf{Interacción} & \textbf{Síncrona o asíncrona} & \textbf{Tecnología} & \textbf{Si el receptor está caído} & \textbf{Justificación con datos del caso} \\
 		\midrule
-		1. Un lecturista envía una lectura desde su tableta & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		2. El portal solicita el cobro a la pasarela de pagos & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		3. Un ciudadano consulta su deuda & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
-		4. Al confirmarse un pago, se envía el SMS y se actualiza la deuda & \guia{...} & \guia{...} & \guia{...} & \guia{...} \\
+		1. Un lecturista envía una lectura desde su tableta & Asíncrona & Cola local en la tableta, REST al volver la señal y RabbitMQ & La lectura queda guardada en la tableta y se reintenta hasta que el servidor confirme & La señal se cae de 15 a 60 min varias veces al día; cada lecturista hace unas 1500 lecturas diarias. \\
+        2. El portal solicita el cobro a la pasarela de pagos & Asíncrona & Cola de mensajes RabbitMQ & El cobro espera en la cola y se reintenta con el mismo id de pago, sin cobrar dos veces & La pasarela tarda hasta 25 s y hoy esa espera bloquea el portal y las planillas. \\
+        3. Un ciudadano consulta su deuda & Síncrona & REST & El ciudadano ve un aviso de servicio no disponible; lecturas y planillas siguen igual & Necesita la respuesta al momento; el portal lee su propia copia de deudas. \\
+        4. Al confirmarse un pago, se envía el SMS y se actualiza la deuda & Asíncrona & RabbitMQ, una cola para la deuda y otra para el SMS & Cada cola guarda el mensaje hasta que el servicio vuelva; si falla el SMS, la deuda se actualiza igual & El pago ya está confirmado y nadie espera al SMS; el proveedor de SMS es externo. \\
 		\bottomrule
 	\end{tabularx}
 	\renewcommand{\arraystretch}{1}
@@ -210,8 +210,8 @@
 \end{respuesta}
 
 \begin{respuesta}[c.2 -- ¿Cola de mensajes o registro de eventos?]
-	\textbf{Para las interacciones asíncronas elijo:} \guia{cola de mensajes / registro de eventos / ambos.}\\
-	\textbf{Justificación (orden de los mensajes, si hay que volver a leer eventos pasados, número de consumidores, costo de operación):} \guia{...}
+	\textbf{Para las interacciones asíncronas elijo:} cola de mensajes (RabbitMQ).\\
+	\textbf{Justificación (orden de los mensajes, si hay que volver a leer eventos pasados, número de consumidores, costo de operación):} El orden no es crítico porque cada lectura lleva medidor, fecha y un id único. No necesito volver a leer eventos pasados: lecturas y pagos quedan guardados en la BD de cada servicio. Hay pocos consumidores, máximo 3 por evento (facturación, portal y SMS). El volumen es bajo: 18000 lecturas al día son menos de 1 por segundo, así que Kafka sería más carga que beneficio para 3 desarrolladores y 3 servidores. Lo que pierdo es el historial para reprocesar que da Kafka.
 	\vspace{1.2cm}
 \end{respuesta}
 
