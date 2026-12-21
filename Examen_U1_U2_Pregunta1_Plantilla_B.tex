@@ -142,13 +142,13 @@
 \end{respuesta}
 
 \begin{respuesta}[a.2 -- Decisión y opciones descartadas]
-	\textbf{Opción elegida (o combinación):} \guia{...}
+	\textbf{Opción elegida (o combinación):} Microservicios con cola de mensajes (RabbitMQ), con REST solo para consultar la deuda. Por ser 3 desarrolladores agrupo las 5 funciones en 4 servicios: Lectura, Facturación, Portal, y Cobros con SMS.
 	\vspace{0.8cm}
 
-	\textbf{Por qué descarto cada una de las otras opciones (con datos del caso):} \guia{...}
+	\textbf{Por qué descarto cada una de las otras opciones (con datos del caso):} Monolito modular: sigue en un solo servidor y BD, asi que del 1 al 5 el portal frena las lecturas y la pasarela de 25 s detiene las plantillas. SOA: el bus y la BD compartida mantienen ese acoplamiento y operarlo es mucho para 3 personas. Microservicios sincronos: el portal seguiria esperando 25s por cada pagoy, con cortes de señal de 15 a 60 min, las lecturas no pueden depender de respuestas inmediatas.
 	\vspace{1.6cm}
 
-	\textbf{Qué pierdo al elegir esta opción:} \guia{...}
+	\textbf{Qué pierdo al elegir esta opción:} Es la opción mas difícil para 3 desarrolladores: hay que operar RabbitMQ y manejar reintentos y mensajes repetidos,  por eso no hago un servicio por función . Tambien hay consistencia eventual: la sede central ve lecturas y pagos con retraso, hasta 60 min si hay un corte.
 	\vspace{0.8cm}
 \end{respuesta}
 
