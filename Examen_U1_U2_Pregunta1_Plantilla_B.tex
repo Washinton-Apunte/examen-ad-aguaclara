@@ -246,15 +246,12 @@
 \inciso{e}{1,25/10, Unidad I} Cuando un lecturista pierde la señal durante 60 minutos, el sistema queda dividido en dos partes que no se comunican. Decide qué debe priorizar el sistema en ese momento: \textbf{seguir registrando lecturas}, aunque la sede central vea datos desactualizados (disponibilidad), o \textbf{rechazar registros} hasta que vuelva la conexión (consistencia). Justifica tu decisión con el modelo CAP. Explica cómo se pondrían de acuerdo los datos cuando vuelva la conexión, por ejemplo qué pasa si la lectura del mismo medidor se registró dos veces.
 
 \begin{respuesta}[e -- Decisión según el modelo CAP]
-	\textbf{Mi sistema prioriza:} \guia{disponibilidad (AP) / consistencia (CP).}\\
-	\textbf{Justificación con el modelo CAP y los datos del caso:} \guia{...}
-	\vspace{1.0cm}
+	\textbf{Mi sistema prioriza:} disponibilidad (AP).\\
+	\textbf{Justificación con el modelo CAP y los datos del caso:} La partición no se puede evitar: la señal se pierde varias veces al día por 15 a 60 min. Según CAP, durante el corte debo elegir entre consistencia y disponibilidad. Si rechazo lecturas, el lecturista para hasta 60 min y no se cumplen las 18000 lecturas diarias de la semana de lectura. Una lectura no cambia por llegar tarde y la planilla es mensual, así que la sede puede verla con retraso (consistencia eventual).
 
-	\textbf{Cómo se reconcilian los datos al volver la conexión:} \guia{...}
-	\vspace{1.0cm}
+	\textbf{Cómo se reconcilian los datos al volver la conexión:} La tableta guarda cada lectura como pendiente y, al volver la señal, las envía en orden de fecha y hora. Solo las marca como enviadas cuando el servidor confirma. Si llegan dos lecturas distintas del mismo medidor en el mes, vale la más reciente y la otra queda para revisión.
 
-	\textbf{Cómo evito que una lectura quede registrada dos veces:} \guia{...}
-	\vspace{0.8cm}
+	\textbf{Cómo evito que una lectura quede registrada dos veces:} Cada lectura tiene un id único creado en la tableta y se reenvía con el mismo id. La BD no acepta dos lecturas con el mismo id, así que el duplicado se ignora y el servidor responde que ya está registrada.
 \end{respuesta}
 
 \end{document}
